@@ -104,42 +104,6 @@ modules:
 
   - shared-modules/luajit/luajit.json
 
-  - name: openblas
-    buildsystem: cmake-ninja
-    config-opts:
-      - -DCMAKE_INSTALL_PREFIX=/app
-      - -DDYNAMIC_ARCH=OFF
-      - -DTARGET=SANDYBRIDGE
-      - -DBUILD_STATIC_LIBS=OFF
-      - -DBUILD_SHARED_LIBS=ON
-      - -DBUILD_WITHOUT_LAPACK=OFF
-      - -DUSE_OPENMP=OFF
-      - -DBUILD_TESTING=OFF
-    build-options:
-      arch:
-        aarch64:
-          config-opts:
-            - -DTARGET=ARMV8
-            - -DNO_SVE=ON
-            - -DNO_SME=ON
-    cleanup:
-      - /bin
-      - /include
-      - /lib/cmake
-      - /lib/*.a
-      - /lib/*.la
-      - /lib/pkgconfig
-      - /share/man
-    sources:
-      - type: archive
-        url: https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.34/OpenBLAS-0.3.34.tar.gz
-        sha512: b40b5a3b5062ea196b3e48363db584ef91aef21c61becf4f4d6616ba5e413d770c22445c357d06dcf0992dd4666c18cced44cd5d09d8cb884c0d8f62e6940422
-        x-checker-data:
-          type: json
-          url: https://api.github.com/repos/OpenMathLib/OpenBLAS/releases/latest
-          version-query: .tag_name
-          url-query: .assets[] | select(.name|endswith(".tar.gz")) | .browser_download_url
-
   - shared-modules/physfs/physfs.json
 
   - name: python3-pyyaml
@@ -162,8 +126,12 @@ modules:
       - -DCMAKE_INSTALL_PREFIX=/app
       - -DBUILD_STATIC_LIBS=OFF
       - -DBUILD_SHARED_LIBS=ON
-      - -DSUITESPARSE_USE_64BIT_BLAS=ON
       - -DSUITESPARSE_ENABLE_PROJECTS=cholmod;amd;colamd;cxsparse
+      - -DCHOLMOD_SUPERNODAL=OFF
+      - -DSUITESPARSE_REQUIRE_BLAS=OFF
+      # SuiteSparse's no-BLAS path reads BLA_VENDOR and fails when it is unset. Any name
+      # works except OpenBLAS and Intel*, which start probes of a library that isn't there.
+      - -DBLA_VENDOR=Generic
     cleanup:
       - /bin
       - /include
