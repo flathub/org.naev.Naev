@@ -104,30 +104,6 @@ modules:
 
   - shared-modules/luajit/luajit.json
 
-  - name: nativefiledialog-extended
-    buildsystem: cmake-ninja
-    builddir: true
-    config-opts:
-      - -DCMAKE_INSTALL_PREFIX=/app
-      - -DBUILD_STATIC_LIBS=ON
-      - -DBUILD_SHARED_LIBS=OFF
-    cleanup:
-      - /bin
-      - /include
-      - /lib/cmake
-      - /lib/*.a
-      - /lib/*.la
-      - /lib/pkgconfig
-      - /share/man
-    sources:
-      - type: git
-        url: https://github.com/btzy/nativefiledialog-extended.git
-        tag: v1.4.1
-        commit: 65b2f070a0fcfee0d453a64e770a217ab0b6ff4f
-        x-checker-data:
-          type: git
-          tag-pattern: ^v([\d.]+)$
-
   - name: openblas
     buildsystem: cmake-ninja
     config-opts:
