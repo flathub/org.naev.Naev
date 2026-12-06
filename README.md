@@ -12,11 +12,9 @@
 4. Install the test build with: `flatpak install --user ./org.naev.Naev.flatpak`
 
 ### Updating Rust Dependencies
-The Rust dependencies are vendored for the Flatpak build. To update them:
-1. Download the updated `Cargo.lock` from the latest release action for the version you want to update on [Codeberg](https://codeberg.org/naev/naev/actions?workflow=naev_release.yml).
-2. Replace the `Cargo.lock` in this repository with the downloaded one.
-3. Run the source generation script to update `cargo-sources.json`:
+The Rust dependencies are vendored for the Flatpak build, from the `Cargo.lock` of the Naev release the manifest builds. After changing the release in the manifest:
+1. Run the source generation script, which regenerates `cargo-sources.json` from that release's `Cargo.lock`. It needs `python3` with aiohttp and tomlkit.
    ```bash
    ./gen-sources.sh
    ```
-4. Commit both `Cargo.lock` and `cargo-sources.json`.
+2. Commit `cargo-sources.json` with the manifest change.

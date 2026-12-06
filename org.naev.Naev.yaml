@@ -208,26 +208,27 @@ modules:
   - name: naev
     buildsystem: simple
     build-options:
+      # Keeps the symbol table in the binary, for the function names in naev's backtraces.
+      no-debuginfo: true
       prepend-ld-library-path: /usr/lib/sdk/llvm22/lib
       append-path: /app/bin:/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm22/bin
+      cflags: -flto=thin
       env:
         CC: clang
         CXX: clang++
         AR: llvm-ar
-        CC_LD: lld
         RUSTFLAGS: -Clinker-plugin-lto -Clinker=clang -Clink-arg=-fuse-ld=lld
         LIBCLANG_PATH: /usr/lib/sdk/llvm22/lib
         CARGO_NET_OFFLINE: 'true'
+        # The binary ships unstripped, and debug info doubles its size.
+        CARGO_PROFILE_RELEASE_DEBUG: 'false'
+        NAEV_VENDOR: never
     build-commands:
-      - meson setup _flatpak_build --prefix=/app -Dbuildtype=${NAEV_BUILDTYPE:-release}
-        -Db_lto=true -Db_lto_mode=thin -Dauto_features=enabled -Ddocs_c=disabled -Ddocs_lua=disabled
-      - cp -vf Cargo.lock _flatpak_build/Cargo.lock
-      - ninja -C _flatpak_build
-      - ninja -C _flatpak_build install
+      - cargo xtask install ${CARGO_RELEASE_FLAG---release} --prefix=/app
     sources:
       - type: archive
-        url: https://codeberg.org/naev/naev/releases/download/v0.13.5/naev-0.13.5-source.tar.xz
-        sha512: 2431df5184767c6349d0db9d3e2f7fdd7873422a5d9251e95d0065ce7e26f5cacb0bf26d9e9cbdd7cfae10987c77063f617cf4e2565a35832c2818b1b84289b1
+        url: https://codeberg.org/naev/naev/releases/download/v0.14.0/naev-0.14.0-source.tar.xz
+        sha512: 5224c57715ae7f35c20f3501b84919c6598376fc2797141f2d7bf1832233f41c22f0b414dde30c00909ca477bc9b2e06b1876f6147cb996e2b33b6dcc7968f30
         x-checker-data:
           type: json
           url: https://codeberg.org/api/v1/repos/naev/naev/releases/latest
@@ -235,11 +236,7 @@ modules:
           url-query: .assets[] | select(.name|endswith("-source.tar.xz")) | .browser_download_url
       - type: patch
         path: metainfo.patch
-      - type: file
-        path: Cargo.lock
       - cargo-sources.json
       - type: shell
         commands:
-          - mkdir -p _flatpak_build/.cargo _flatpak_build/cargo
-          - cp -vf cargo/config _flatpak_build/.cargo/config.toml
-          - mv cargo/vendor _flatpak_build/cargo
+          - cat cargo/config >> .cargo/config.toml
