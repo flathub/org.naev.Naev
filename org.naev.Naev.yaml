@@ -101,6 +101,13 @@ modules:
       - type: archive
         url: https://github.com/adah1972/libunibreak/releases/download/libunibreak_7_0/libunibreak-7.0.tar.gz
         sha512: 2dec8aa5788486dcbe1f676d31a103f7a3f253a2bf4af7772b3f3019667b352aa04aae369e0838ce6d554b207a2d555738f3510bb1cfec65adcc8c4164aeb00b
+        x-checker-data:
+          type: json
+          url: https://api.github.com/repos/adah1972/libunibreak/releases
+          version-query: first(.[] | select(.tag_name | startswith("libunibreak_7_"))) | .tag_name
+            | ltrimstr("libunibreak_") | gsub("_"; ".")
+          url-query: first(.[] | select(.tag_name | startswith("libunibreak_7_"))) | .assets[]
+            | select(.name | endswith(".tar.gz")) | .browser_download_url
 
   - shared-modules/luajit/luajit.json
 
