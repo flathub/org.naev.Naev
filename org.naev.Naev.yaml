@@ -4,7 +4,7 @@ runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
-  - org.freedesktop.Sdk.Extension.llvm22
+  - org.freedesktop.Sdk.Extension.llvm23
 command: naev
 rename-appdata-file: org.naev.Naev.metainfo.xml
 finish-args:
@@ -161,15 +161,15 @@ modules:
     build-options:
       # Keeps the symbol table in the binary, for the function names in naev's backtraces.
       no-debuginfo: true
-      prepend-ld-library-path: /usr/lib/sdk/llvm22/lib
-      append-path: /app/bin:/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm22/bin
+      prepend-ld-library-path: /usr/lib/sdk/llvm23/lib
+      append-path: /app/bin:/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm23/bin
       cflags: -flto=thin
       env:
         CC: clang
         CXX: clang++
         AR: llvm-ar
         RUSTFLAGS: -Clinker-plugin-lto -Clinker=clang -Clink-arg=-fuse-ld=lld
-        LIBCLANG_PATH: /usr/lib/sdk/llvm22/lib
+        LIBCLANG_PATH: /usr/lib/sdk/llvm23/lib
         CARGO_NET_OFFLINE: 'true'
         # The binary ships unstripped, and debug info doubles its size.
         CARGO_PROFILE_RELEASE_DEBUG: 'false'

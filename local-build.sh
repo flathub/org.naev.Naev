@@ -57,7 +57,7 @@ REQUIRED_FLATPAK_PACKAGES=(
     "org.freedesktop.Platform//${RUNTIME_VERSION}"
     "org.freedesktop.Sdk//${RUNTIME_VERSION}"
     "org.freedesktop.Sdk.Extension.rust-stable//${RUNTIME_VERSION}"
-    "org.freedesktop.Sdk.Extension.llvm22//${RUNTIME_VERSION}"
+    "org.freedesktop.Sdk.Extension.llvm23//${RUNTIME_VERSION}"
 )
 
 # Function to check if a Flatpak package is installed
