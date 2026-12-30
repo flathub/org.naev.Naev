@@ -4,7 +4,7 @@ runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
-  - org.freedesktop.Sdk.Extension.llvm22
+  - org.freedesktop.Sdk.Extension.llvm23
 command: naev
 rename-appdata-file: org.naev.Naev.metainfo.xml
 finish-args:
@@ -101,68 +101,15 @@ modules:
       - type: archive
         url: https://github.com/adah1972/libunibreak/releases/download/libunibreak_7_0/libunibreak-7.0.tar.gz
         sha512: 2dec8aa5788486dcbe1f676d31a103f7a3f253a2bf4af7772b3f3019667b352aa04aae369e0838ce6d554b207a2d555738f3510bb1cfec65adcc8c4164aeb00b
-
-  - shared-modules/luajit/luajit.json
-
-  - name: nativefiledialog-extended
-    buildsystem: cmake-ninja
-    builddir: true
-    config-opts:
-      - -DCMAKE_INSTALL_PREFIX=/app
-      - -DBUILD_STATIC_LIBS=ON
-      - -DBUILD_SHARED_LIBS=OFF
-    cleanup:
-      - /bin
-      - /include
-      - /lib/cmake
-      - /lib/*.a
-      - /lib/*.la
-      - /lib/pkgconfig
-      - /share/man
-    sources:
-      - type: git
-        url: https://github.com/btzy/nativefiledialog-extended.git
-        tag: v1.4.1
-        commit: 65b2f070a0fcfee0d453a64e770a217ab0b6ff4f
-        x-checker-data:
-          type: git
-          tag-pattern: ^v([\d.]+)$
-
-  - name: openblas
-    buildsystem: cmake-ninja
-    config-opts:
-      - -DCMAKE_INSTALL_PREFIX=/app
-      - -DDYNAMIC_ARCH=OFF
-      - -DTARGET=SANDYBRIDGE
-      - -DBUILD_STATIC_LIBS=OFF
-      - -DBUILD_SHARED_LIBS=ON
-      - -DBUILD_WITHOUT_LAPACK=OFF
-      - -DUSE_OPENMP=OFF
-      - -DBUILD_TESTING=OFF
-    build-options:
-      arch:
-        aarch64:
-          config-opts:
-            - -DTARGET=ARMV8
-            - -DNO_SVE=ON
-            - -DNO_SME=ON
-    cleanup:
-      - /bin
-      - /include
-      - /lib/cmake
-      - /lib/*.a
-      - /lib/*.la
-      - /lib/pkgconfig
-      - /share/man
-    sources:
-      - type: archive
-        url: https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.34/OpenBLAS-0.3.34.tar.gz
-        sha512: b40b5a3b5062ea196b3e48363db584ef91aef21c61becf4f4d6616ba5e413d770c22445c357d06dcf0992dd4666c18cced44cd5d09d8cb884c0d8f62e6940422
         x-checker-data:
           type: json
-          url: https://api.github.com/repos/OpenMathLib/OpenBLAS/releases/latest
-          version-query: .tag_name
-          url-query: .assets[] | select(.name|endswith(".tar.gz")) | .browser_download_url
+          url: https://api.github.com/repos/adah1972/libunibreak/releases
+          version-query: first(.[] | select(.tag_name | startswith("libunibreak_7_"))) | .tag_name
+            | ltrimstr("libunibreak_") | gsub("_"; ".")
+          url-query: first(.[] | select(.tag_name | startswith("libunibreak_7_"))) | .assets[]
+            | select(.name | endswith(".tar.gz")) | .browser_download_url
+
+  - shared-modules/luajit/luajit.json
 
   - shared-modules/physfs/physfs.json
 
@@ -173,8 +120,8 @@ modules:
         --prefix=${FLATPAK_DEST} "pyyaml" --no-build-isolation
     sources:
       - type: file
-        url: https://files.pythonhosted.org/packages/05/8e/961c0007c59b8dd7729d542c61a4d537767a59645b82a0b521206e1e25c2/pyyaml-6.0.3.tar.gz
-        sha256: d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f
+        url: https://files.pythonhosted.org/packages/e8/84/61687654a726c5a28b92f74c70745ee9bf769167e0222135399fe183abbe/pyyaml-6.0.5.tar.gz
+        sha256: 0a4ff1cc504d5eb9d6b29df2b701379809d9a98a6d30c09a0ae135feb9b3b5f4
         x-checker-data:
           type: pypi
           name: PyYAML
@@ -186,8 +133,12 @@ modules:
       - -DCMAKE_INSTALL_PREFIX=/app
       - -DBUILD_STATIC_LIBS=OFF
       - -DBUILD_SHARED_LIBS=ON
-      - -DSUITESPARSE_USE_64BIT_BLAS=ON
       - -DSUITESPARSE_ENABLE_PROJECTS=cholmod;amd;colamd;cxsparse
+      - -DCHOLMOD_SUPERNODAL=OFF
+      - -DSUITESPARSE_REQUIRE_BLAS=OFF
+      # SuiteSparse's no-BLAS path reads BLA_VENDOR and fails when it is unset. Any name
+      # works except OpenBLAS and Intel*, which start probes of a library that isn't there.
+      - -DBLA_VENDOR=Generic
     cleanup:
       - /bin
       - /include
@@ -208,26 +159,27 @@ modules:
   - name: naev
     buildsystem: simple
     build-options:
-      prepend-ld-library-path: /usr/lib/sdk/llvm22/lib
-      append-path: /app/bin:/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm22/bin
+      # Keeps the symbol table in the binary, for the function names in naev's backtraces.
+      no-debuginfo: true
+      prepend-ld-library-path: /usr/lib/sdk/llvm23/lib
+      append-path: /app/bin:/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm23/bin
+      cflags: -flto=thin
       env:
         CC: clang
         CXX: clang++
         AR: llvm-ar
-        CC_LD: lld
         RUSTFLAGS: -Clinker-plugin-lto -Clinker=clang -Clink-arg=-fuse-ld=lld
-        LIBCLANG_PATH: /usr/lib/sdk/llvm22/lib
+        LIBCLANG_PATH: /usr/lib/sdk/llvm23/lib
         CARGO_NET_OFFLINE: 'true'
+        # The binary ships unstripped, and debug info doubles its size.
+        CARGO_PROFILE_RELEASE_DEBUG: 'false'
+        NAEV_VENDOR: never
     build-commands:
-      - meson setup _flatpak_build --prefix=/app -Dbuildtype=${NAEV_BUILDTYPE:-release}
-        -Db_lto=true -Db_lto_mode=thin -Dauto_features=enabled -Ddocs_c=disabled -Ddocs_lua=disabled
-      - cp -vf Cargo.lock _flatpak_build/Cargo.lock
-      - ninja -C _flatpak_build
-      - ninja -C _flatpak_build install
+      - cargo xtask install ${CARGO_RELEASE_FLAG---release} --prefix=/app
     sources:
       - type: archive
-        url: https://codeberg.org/naev/naev/releases/download/v0.13.5/naev-0.13.5-source.tar.xz
-        sha512: 2431df5184767c6349d0db9d3e2f7fdd7873422a5d9251e95d0065ce7e26f5cacb0bf26d9e9cbdd7cfae10987c77063f617cf4e2565a35832c2818b1b84289b1
+        url: https://codeberg.org/naev/naev/releases/download/v0.14.0/naev-0.14.0-source.tar.xz
+        sha512: 5224c57715ae7f35c20f3501b84919c6598376fc2797141f2d7bf1832233f41c22f0b414dde30c00909ca477bc9b2e06b1876f6147cb996e2b33b6dcc7968f30
         x-checker-data:
           type: json
           url: https://codeberg.org/api/v1/repos/naev/naev/releases/latest
@@ -235,11 +187,10 @@ modules:
           url-query: .assets[] | select(.name|endswith("-source.tar.xz")) | .browser_download_url
       - type: patch
         path: metainfo.patch
-      - type: file
-        path: Cargo.lock
+      # naev 0.14.0 takes C's char to be signed, which fails to compile on aarch64.
+      - type: patch
+        path: aarch64-c-char.patch
       - cargo-sources.json
       - type: shell
         commands:
-          - mkdir -p _flatpak_build/.cargo _flatpak_build/cargo
-          - cp -vf cargo/config _flatpak_build/.cargo/config.toml
-          - mv cargo/vendor _flatpak_build/cargo
+          - cat cargo/config >> .cargo/config.toml

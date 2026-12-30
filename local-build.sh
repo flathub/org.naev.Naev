@@ -36,7 +36,7 @@ while [[ "$#" -gt 0 ]]; do
         -h|--help)
             echo "Usage: $0 [options]"
             echo "Options:"
-            echo "  -d, --debug    Build in debug mode"
+            echo "  -d, --debug    Build naev's release-with-debug profile, with debug assertions"
             echo "  -h, --help     Show this help message"
             exit 0
             ;;
@@ -57,7 +57,7 @@ REQUIRED_FLATPAK_PACKAGES=(
     "org.freedesktop.Platform//${RUNTIME_VERSION}"
     "org.freedesktop.Sdk//${RUNTIME_VERSION}"
     "org.freedesktop.Sdk.Extension.rust-stable//${RUNTIME_VERSION}"
-    "org.freedesktop.Sdk.Extension.llvm22//${RUNTIME_VERSION}"
+    "org.freedesktop.Sdk.Extension.llvm23//${RUNTIME_VERSION}"
 )
 
 # Function to check if a Flatpak package is installed
@@ -92,13 +92,11 @@ echo "Building the Flatpak ($BUILD_TYPE)..."
 # Create a temporary manifest to inject build settings
 # This is necessary because flatpak-builder does not have a CLI flag to pass environment variables
 MANIFEST_BUILD="_build_org.naev.Naev.yaml"
-trap "rm -f $MANIFEST_BUILD" EXIT
+trap 'rm -f "$MANIFEST_BUILD"' EXIT
 
-# We use sed to replace the placeholders in the manifest
-# - NAEV_BUILDTYPE: debug or release
+# We use sed to replace the placeholder in the manifest
 # - CARGO_RELEASE_FLAG: empty for debug, --release for release
-sed -e "s/\${NAEV_BUILDTYPE:-release}/$BUILD_TYPE/g" \
-    -e "s/\${CARGO_RELEASE_FLAG---release}/$CARGO_RELEASE_FLAG/g" \
+sed -e "s/\${CARGO_RELEASE_FLAG---release}/$CARGO_RELEASE_FLAG/g" \
     org.naev.Naev.yaml > "$MANIFEST_BUILD"
 
 flatpak-builder --ccache --force-clean --default-branch="$BRANCH" \

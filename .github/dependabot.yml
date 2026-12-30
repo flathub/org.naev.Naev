@@ -1,7 +1,10 @@
 version: 2
 updates:
+  # shared-modules is left to the update workflow, which bumps it as part of its checks.
   - package-ecosystem: gitsubmodule
     directory: '/'
     schedule:
       interval: daily
       time: '00:00'
+    allow:
+      - dependency-name: flatpak-builder-tools
