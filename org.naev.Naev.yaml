@@ -187,6 +187,9 @@ modules:
           url-query: .assets[] | select(.name|endswith("-source.tar.xz")) | .browser_download_url
       - type: patch
         path: metainfo.patch
+      # naev 0.14.0 takes C's char to be signed, which fails to compile on aarch64.
+      - type: patch
+        path: aarch64-c-char.patch
       - cargo-sources.json
       - type: shell
         commands:
